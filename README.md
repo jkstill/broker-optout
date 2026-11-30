@@ -1,0 +1,226 @@
+# broker-optout
+
+Send data broker removal requests by email for one or more people, and track what happened to each one.
+
+It is a single Python script with no dependencies outside the standard library. Mail is handed to `msmtp`, history is kept in a local SQLite file, and replies are read by a human.
+
+## How it works
+
+- One dedicated mail account sends every request and receives every reply. It should not be one of the addresses you want removed.
+- Each person's email addresses, phone numbers and postal addresses are listed in the letter as identifiers, so one request per person per broker covers all of them.
+- Every request gets a reference such as `AA-0001`, which is added to the subject line as `[Ref AA-0001]`.
+- Replies are routed per person with plus-addressing: the Reply-To is `local+<person id>@domain`.
+- Brokers that only accept a web form are not emailed. They are listed with their opt-out URL so you can do them by hand.
+- Nothing reads the inbox. You read each reply and record the outcome with the `mark` command.
+
+## Requirements
+
+- Python 3.11 or later (developed on 3.12).
+- [msmtp](https://marlam.de/msmtp/), installed and configured with an account for the sender address.
+- A mail account that supports plus-addressing, such as Gmail.
+
+## Setup
+
+```bash
+git clone https://github.com/jkstill/broker-optout.git
+cd broker-optout
+cp config.example.toml config.toml
+```
+
+Edit `config.toml`:
+
+```toml
+[sender]
+address = "removal.task@gmail.com"   # the dedicated account
+msmtp_account = "dataprivacy"        # account name in your msmtp configuration
+
+[[person]]
+id = "aa"                            # short, used in references and the reply address
+name = "Full Legal Name"
+state = "Oregon"
+emails = ["old@example.com", "current@example.com"]
+phones = ["503-555-0100"]
+addresses = ["123 Main St, Portland, OR 97201"]
+```
+
+Add one `[[person]]` block per person. `config.toml` and `history.db` hold personal data: do not commit them.
+
+Check that msmtp works on its own before sending anything:
+
+```bash
+printf 'Subject: test\n\ntest\n' | msmtp -a dataprivacy you@example.com
+```
+
+## Usage
+
+```
+python3 optout.py [--config FILE] [--brokers FILE] [--db FILE] [--templates DIR] COMMAND
+```
+
+| Command | Purpose |
+|---|---|
+| `send` | Send requests. This is a dry run unless `--send` is given. |
+| `status` | Show web forms to do, requests needing verification, and overdue requests. |
+| `mark` | Record the outcome of a request. |
+
+### send
+
+| Option | Meaning |
+|---|---|
+| `--send` | Actually send and record. Without it, nothing is sent or written. |
+| `--show` | In a dry run, print the full message. |
+| `--person ID` | Limit to this person. Repeatable. |
+| `--broker ID` | Limit to this broker. Repeatable. |
+| `--category NAME` | Limit to `people-search`, `background-check` or `marketing`. Repeatable. |
+| `--template NAME` | Template in `templates/`, without `.txt`. Default `oregon`. |
+| `--limit N` | Stop after N requests. |
+| `--delay S` | Seconds between emails. Default 2. |
+| `--resend-days N` | Skip brokers contacted within N days. Default 90. |
+
+### status
+
+| Option | Meaning |
+|---|---|
+| `--all` | Also list requests that are not yet due. |
+| `--overdue` | List only overdue requests. |
+
+A request is overdue when it is still `sent` after 45 days.
+
+### mark
+
+```
+python3 optout.py mark REF STATUS [NOTE]
+```
+
+`STATUS` is one of `sent`, `failed`, `needs_verification`, `webform_todo`, `confirmed`, `denied`. A note is appended to any earlier notes on that request.
+
+## Examples
+
+See what would be sent, without sending:
+
+```console
+$ python3 optout.py send --person aa --broker acxiom --broker spokeo
+DRY RUN: nothing is sent or recorded. Use --send to send.
+WEBFORM aa -> spokeo: https://www.spokeo.com/optout
+EMAIL   aa -> acxiom: consumeradvo@acxiom.com
+```
+
+Read one complete letter before sending anything:
+
+```bash
+python3 optout.py send --person aa --broker acxiom --show
+```
+
+Send to the people-search and background-check brokers first. These are the ones that publish personal details:
+
+```bash
+python3 optout.py send --send --category people-search --category background-check
+```
+
+Send to one broker for one person, using the generic template:
+
+```bash
+python3 optout.py send --send --person bb --broker acxiom --template generic
+```
+
+See what needs attention:
+
+```bash
+python3 optout.py status             # web forms, verification requests, overdue
+python3 optout.py status --all       # everything still open
+python3 optout.py status --overdue   # only overdue
+```
+
+Record what a broker said:
+
+```bash
+python3 optout.py mark AA-0007 needs_verification "wants a reply from the listed address"
+python3 optout.py mark AA-0007 confirmed "deleted, confirmed by email"
+python3 optout.py mark BB-0012 denied "says no records found"
+python3 optout.py mark AA-0001 confirmed "web form submitted"
+```
+
+## Throttling and daily runs
+
+The broker list has 764 entries, 742 of which are emailed. That is 742 emails per person. Gmail allows about 500 messages in a rolling 24 hours, and a new account that sends hundreds of similar messages can be suspended well below that figure.
+
+Use `--limit` and `--delay`, and run the same command every day:
+
+```bash
+python3 optout.py send --send --limit 100 --delay 30
+```
+
+Each run skips every person and broker pair already contacted in the last 90 days, so the next run continues where the last one stopped. When a run prints no `SENT` lines, the job is finished.
+
+To run it from cron and keep a log in `logs/`, create the directory once with `mkdir -p logs`, then add:
+
+```
+0 9 * * * cd /path/to/broker-optout && python3 optout.py send --send --limit 100 --delay 30 >> logs/send.log 2>&1
+```
+
+Things to know:
+
+- People are processed in the order they appear in `config.toml`, and the first person is finished before the second starts. To split a day between two people, run each separately: `--person aa --limit 50` and `--person bb --limit 50`.
+- `--limit` counts web form entries as well as emails.
+- A failed send is recorded as `failed` and tried again on the next run under a new reference. A run does not stop when sends start failing.
+
+## Templates
+
+Templates are plain text files in `templates/`. The first line must be `Subject: ...`, and the rest is the body.
+
+| Variable | Value |
+|---|---|
+| `$name` | The person's name |
+| `$state` | The person's state |
+| `$identifiers` | The lists of email addresses, phone numbers and postal addresses |
+| `$broker_name` | The broker's name |
+| `$date` | Today's date |
+
+Two templates are included:
+
+- `oregon.txt`: cites the Oregon Consumer Privacy Act. This is the default.
+- `generic.txt`: cites no specific law.
+
+To add one, copy a file to `templates/yourstate.txt`, edit it, and pass `--template yourstate`.
+
+## Broker list
+
+`brokers.json` has 764 entries: 733 `marketing`, 25 `people-search` and 6 `background-check`. It was converted from `data/brokers.yaml` in [Eraser](https://github.com/digisamroc/eraser) (MIT license). That list is derived from the California data broker registry and dates from January 2026.
+
+Each entry has a `channel` of `email` or `webform`. The 22 `webform` entries were assigned by rule (a people-search or background-check broker that has an opt-out URL) and were not checked one by one.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `optout.py` | The whole tool |
+| `test_optout.py` | Tests |
+| `templates/*.txt` | Letter templates |
+| `brokers.json` | Broker list |
+| `config.example.toml` | Example configuration |
+| `config.toml` | Your configuration (do not commit) |
+| `history.db` | Request history, created on first run (do not commit) |
+| `logs/` | Log files from scheduled runs |
+
+`history.db` has one table, `requests`, with one row per person per broker per request. It records the reference, dates, status and notes. It does not store the text of the letter. To look at it directly:
+
+```bash
+sqlite3 history.db "select ref, broker_id, sent_at, status from requests order by id"
+```
+
+## Tests
+
+```bash
+python3 -m unittest -q
+```
+
+## Limitations
+
+- No web form automation, CAPTCHA handling or inbox parsing.
+- Date of birth is not collected or sent.
+- The legal text in `templates/oregon.txt` has not been checked against the current statute. This tool is not legal advice.
+- Broker addresses change. Expect some bounces.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

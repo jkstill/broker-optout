@@ -1,0 +1,24 @@
+Subject: Personal data deletion and opt-out request
+
+To the privacy team at $broker_name:
+
+My name is $name and I am a resident of $state. I am exercising my rights under the privacy laws that apply to me.
+
+Records about me may be held under any of the following identifiers:
+
+$identifiers
+
+I request that you:
+
+1. Delete all personal data you hold about me.
+2. Stop selling or sharing my personal data with third parties.
+3. Remove my information from any public search results or listings.
+4. Confirm in writing when this is complete.
+
+The identifiers above are provided only so that you can locate my records and carry out this request. Do not use them for any other purpose.
+
+Please reply to this message within 45 days and keep the reference in the subject line.
+
+Sincerely,
+$name
+$date

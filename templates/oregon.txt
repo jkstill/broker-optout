@@ -1,0 +1,26 @@
+Subject: Oregon Consumer Privacy Act request: delete and opt out
+
+To the privacy team at $broker_name:
+
+I am an Oregon resident. I am making this request under the Oregon Consumer Privacy Act (ORS 646A.570 to 646A.589).
+
+My name is $name. Records about me may be held under any of the following identifiers:
+
+$identifiers
+
+I request that you:
+
+1. Confirm whether you are processing or have processed my personal data.
+2. Delete all personal data about me, including data you obtained from sources other than me.
+3. Opt me out of the sale of my personal data, of targeted advertising, and of profiling.
+4. Provide a list of the specific third parties to which you have disclosed my personal data.
+
+The identifiers above are provided only so that you can locate my records and carry out this request. Do not use them for any other purpose, and do not add them to any record you hold.
+
+Oregon law requires a response within 45 days of receipt. If you decline any part of this request, state the reason and tell me how to appeal the decision.
+
+Please reply to this message and keep the reference in the subject line.
+
+Sincerely,
+$name
+$date
