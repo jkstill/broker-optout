@@ -3,6 +3,8 @@
 [sender]
 # The one dedicated address used for every request.
 # Replies go to local+<person id>@domain (Gmail plus-addressing).
+# This must be the real address: the same as the "from" line of the msmtp
+# account named below. The script does not look it up from the msmtp config.
 address = "removal.task@gmail.com"
 msmtp_account = "dataprivacy"
 

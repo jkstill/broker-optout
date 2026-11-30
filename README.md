@@ -43,6 +43,8 @@ phones = ["503-555-0100"]
 addresses = ["123 Main St, Portland, OR 97201"]
 ```
 
+`address` must be the real mail address, the same as the `from` line of that msmtp account. The script does not look it up from the msmtp configuration, and it builds the Reply-To from `address`, so a wrong value sends broker replies to the wrong mailbox.
+
 Add one `[[person]]` block per person. `config.toml` and `history.db` hold personal data: do not commit them.
 
 Check that msmtp works on its own before sending anything:
