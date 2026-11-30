@@ -1,3 +1,4 @@
 config.toml
 history.db
 __pycache__/
+logs/
