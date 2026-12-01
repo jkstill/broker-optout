@@ -227,8 +227,8 @@ def cmd_status(args, brokers, db, today=None, out=sys.stdout):
     print(f"{len(rows)} open, {overdue} overdue", file=out)
 
 
-def cmd_mark(args, db, out=sys.stdout):
-    row = db.execute("SELECT id, notes FROM requests WHERE ref = ?", (args.ref,)).fetchone()
+def cmd_mark(args, brokers, db, out=sys.stdout):
+    row = db.execute("SELECT * FROM requests WHERE ref = ?", (args.ref,)).fetchone()
     if row is None:
         print(f"No request with ref {args.ref}", file=sys.stderr)
         return 1
@@ -236,7 +236,8 @@ def cmd_mark(args, db, out=sys.stdout):
     db.execute("UPDATE requests SET status = ?, notes = ? WHERE id = ?",
                (args.status, notes or None, row["id"]))
     db.commit()
-    print(f"{args.ref} marked {args.status}", file=out)
+    name = next((b["name"] for b in brokers if b["id"] == row["broker_id"]), row["broker_id"])
+    print(f"{args.ref} ({row['person_id']}, {name}) marked {args.status}", file=out)
     return 0
 
 
@@ -272,9 +273,9 @@ def main(argv=None):
 
     args = parser.parse_args(argv)
     db = open_db(args.db)
-    if args.command == "mark":
-        return cmd_mark(args, db)
     brokers = load_brokers(args.brokers)
+    if args.command == "mark":
+        return cmd_mark(args, brokers, db)
     if args.command == "status":
         cmd_status(args, brokers, db)
     else:

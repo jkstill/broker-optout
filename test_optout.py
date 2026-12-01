@@ -159,12 +159,13 @@ class StatusMarkTest(Base):
         self.send(person=["aa"], broker=["mail-co"])
         out = io.StringIO()
         rc = optout.cmd_mark(Namespace(ref="AA-0001", status="confirmed", note="done"),
-                             self.db, out=out)
+                             BROKERS, self.db, out=out)
         self.assertEqual(rc, 0)
+        self.assertEqual(out.getvalue(), "AA-0001 (aa, Mail Co) marked confirmed\n")
         row = self.rows()[0]
         self.assertEqual((row["status"], row["notes"]), ("confirmed", "done"))
         self.assertEqual(optout.cmd_mark(
-            Namespace(ref="ZZ-9999", status="denied", note=None), self.db), 1)
+            Namespace(ref="ZZ-9999", status="denied", note=None), BROKERS, self.db), 1)
 
 
 if __name__ == "__main__":
