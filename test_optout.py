@@ -44,11 +44,11 @@ class Base(unittest.TestCase):
         self.db = optout.open_db(Path(self.tmp.name) / "h.db")
         self.addCleanup(self.db.close)
         self.sent = []
-        self.fail = False
+        self.fail_send = False
 
     def mailer(self, msg, account, to):
         self.sent.append((msg, account, to))
-        return "boom" if self.fail else None
+        return "boom" if self.fail_send else None
 
     def send(self, today=TODAY, **overrides):
         out = io.StringIO()
@@ -117,12 +117,12 @@ class SendTest(Base):
         self.assertEqual(len(self.rows()), 8)
 
     def test_failed_send_is_recorded_and_retried(self):
-        self.fail = True
+        self.fail_send = True
         out = self.send(person=["aa"], broker=["mail-co"])
         self.assertIn("FAILED", out)
         self.assertEqual(self.rows()[0]["status"], "failed")
         self.assertEqual(self.rows()[0]["notes"], "boom")
-        self.fail = False
+        self.fail_send = False
         self.send(person=["aa"], broker=["mail-co"])
         self.assertEqual([r["status"] for r in self.rows()], ["failed", "sent"])
 

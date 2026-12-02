@@ -62,7 +62,7 @@ python3 optout.py [--config FILE] [--brokers FILE] [--db FILE] [--templates DIR]
 | Command | Purpose |
 |---|---|
 | `send` | Send requests. This is a dry run unless `--send` is given. |
-| `status` | Show web forms to do, requests needing verification, and overdue requests. |
+| `status` | Show web forms to do, requests needing verification, and overdue requests. With `--status`, list requests in any status, with their notes. |
 | `mark` | Record the outcome of a request. |
 
 ### send
@@ -97,12 +97,26 @@ Without `--status`, only open requests are listed. `--status` accepts any of the
 python3 optout.py mark REF STATUS [NOTE]
 ```
 
-`STATUS` is one of `sent`, `failed`, `needs_verification`, `webform_todo`, `confirmed`, `denied`, `dead_address`. A note is appended to any earlier notes on that request.
+A note is appended to any earlier notes on that request. `mark` prints the person and broker that the reference belongs to, so a mistyped reference is easy to spot:
 
-Two statuses change what `send` does later:
+```console
+$ python3 optout.py mark AA-0007 confirmed "deleted, confirmed by email"
+AA-0007 (aa, Acxiom) marked confirmed
+```
 
-- `failed` means try again: the next run sends to that broker again for that person.
-- `dead_address` means the broker's address does not work. While any request to a broker is marked `dead_address`, `send` skips that broker for every person, with no time limit. To send again, correct the address in `brokers.json` and mark that request `failed`.
+### Statuses
+
+| Status | Meaning | Effect on later `send` runs |
+|---|---|---|
+| `sent` | Emailed, waiting for a reply. Set by `send`. | Broker skipped for this person for `--resend-days` (default 90). |
+| `webform_todo` | A web form to fill in by hand. Set by `send`. | Same as `sent`. |
+| `needs_verification` | The broker asked for something more. | Same as `sent`. |
+| `confirmed` | The broker confirmed the removal. | Same as `sent`. |
+| `denied` | The broker declined, or found no records. | Same as `sent`. |
+| `failed` | The request did not get through. Set by `send` when msmtp reports an error, or by you. | Sent again on the next run, under a new reference. |
+| `dead_address` | The broker's address does not work at all. | Broker skipped for every person, with no time limit. |
+
+`dead_address` is the only status that applies to the whole broker instead of one person's request. One mark is enough, and it holds until you change that request to another status.
 
 ## Examples
 
@@ -163,6 +177,43 @@ python3 optout.py mark AA-0007 confirmed "deleted, confirmed by email"
 python3 optout.py mark BB-0012 denied "says no records found"
 python3 optout.py mark AA-0001 confirmed "web form submitted"
 python3 optout.py mark AA-0022 dead_address "domain no longer exists"
+```
+
+## Handling replies
+
+Nothing reads the inbox, so each reply is handled by hand. These are the common cases.
+
+**The broker confirms, declines, or asks for more.** Take the reference from the subject line and record it:
+
+```bash
+python3 optout.py mark AA-0007 confirmed "deleted, confirmed by email"
+```
+
+**The broker says to use a different address.** Correct the `email` value for that broker in `brokers.json`, mark the old request `failed`, and send again. The resend gets a new reference.
+
+```bash
+python3 optout.py mark AA-0019 failed "wrong address, told to use custserv@example.com"
+python3 optout.py send --send --person aa --broker publicrecords360
+```
+
+If the same request went out for other people, mark each of theirs `failed` as well. Running `send --send` without `--person` then resends to all of them.
+
+**The address bounces and there is no replacement.** Mark one request `dead_address`. No further mail goes to that broker for anyone:
+
+```bash
+python3 optout.py mark AA-0022 dead_address "domain no longer exists"
+```
+
+If a working address turns up later, correct it in `brokers.json` and mark that request `failed` to send again.
+
+**You marked the wrong request.** Check the person and broker that `mark` printed. Run `mark` again on the same reference to set it back, then mark the right one. Notes are appended, never replaced, so add a note saying what happened.
+
+**You need to find a request again.** List by status, with notes:
+
+```bash
+python3 optout.py status --status failed
+python3 optout.py status --status confirmed,denied
+python3 optout.py status --status dead_address
 ```
 
 ## Throttling and daily runs
