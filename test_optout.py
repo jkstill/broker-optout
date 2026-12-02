@@ -213,6 +213,21 @@ class StatusMarkTest(Base):
         self.assertIn("AA-0001", out.getvalue())
         self.assertIn("due 2027-01-15", out.getvalue())
 
+    def test_due_sets_date(self):
+        self.send(person=["aa"], broker=["mail-co"])
+        out = io.StringIO()
+        rc = optout.cmd_due(Namespace(ref="AA-0001", date=date(2026, 12, 16)),
+                            BROKERS, self.db, out=out)
+        self.assertEqual(rc, 0)
+        self.assertEqual(out.getvalue(), "AA-0001 (aa, Mail Co) due 2026-12-16\n")
+        self.assertEqual(self.rows()[0]["due_at"], "2026-12-16")
+        self.assertEqual(optout.cmd_due(
+            Namespace(ref="ZZ-9999", date=date(2026, 12, 16)), BROKERS, self.db), 1)
+
+    def test_due_rejects_a_bad_date(self):
+        with self.assertRaises(SystemExit):
+            optout.main(["due", "AA-0001", "12/16/2026"])
+
 
 if __name__ == "__main__":
     unittest.main()

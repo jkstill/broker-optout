@@ -276,6 +276,19 @@ def cmd_mark(args, brokers, db, today=None, out=sys.stdout):
     return 0
 
 
+def cmd_due(args, brokers, db, out=sys.stdout):
+    row = db.execute("SELECT * FROM requests WHERE ref = ?", (args.ref,)).fetchone()
+    if row is None:
+        print(f"No request with ref {args.ref}", file=sys.stderr)
+        return 1
+    db.execute("UPDATE requests SET due_at = ? WHERE id = ?",
+               (args.date.isoformat(), row["id"]))
+    db.commit()
+    name = next((b["name"] for b in brokers if b["id"] == row["broker_id"]), row["broker_id"])
+    print(f"{args.ref} ({row['person_id']}, {name}) due {args.date.isoformat()}", file=out)
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--config", default=HERE / "config.toml")
@@ -309,11 +322,20 @@ def main(argv=None):
     mark.add_argument("status", choices=STATUSES)
     mark.add_argument("note", nargs="?")
 
+    due = sub.add_parser("due", help="set the due date of a request",
+                         description="Set the date after which status reports a sent"
+                                     " request as overdue.")
+    due.add_argument("ref", help="request reference, for example AA-0007")
+    due.add_argument("date", type=date.fromisoformat, metavar="YYYY-MM-DD",
+                     help="the new due date")
+
     args = parser.parse_args(argv)
     db = open_db(args.db)
     brokers = load_brokers(args.brokers)
     if args.command == "mark":
         return cmd_mark(args, brokers, db)
+    if args.command == "due":
+        return cmd_due(args, brokers, db)
     if args.command == "status":
         cmd_status(args, brokers, db)
     else:

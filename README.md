@@ -64,6 +64,7 @@ python3 optout.py [--config FILE] [--brokers FILE] [--db FILE] [--templates DIR]
 | `send` | Send requests. This is a dry run unless `--send` is given. |
 | `status` | Show web forms to do, requests needing verification, and overdue requests. With `--status`, list requests in any status, with their notes. |
 | `mark` | Record the outcome of a request. |
+| `due` | Set the due date of a request. |
 
 ### send
 
@@ -87,7 +88,7 @@ python3 optout.py [--config FILE] [--brokers FILE] [--db FILE] [--templates DIR]
 | `--overdue` | List only overdue requests. |
 | `--status STATUS` | List requests in this status, with their notes. Repeatable, or give several separated by commas. |
 
-A request is overdue when it is still `sent` after 45 days.
+A request is overdue when it is still `sent` after its due date, which is 45 days after sending unless changed with `due`.
 
 Without `--status`, only open requests are listed. `--status` accepts any of the statuses listed under `mark` below.
 
@@ -102,6 +103,19 @@ A note is appended to any earlier notes on that request. `mark` prints the perso
 ```console
 $ python3 optout.py mark AA-0007 confirmed "deleted, confirmed by email"
 AA-0007 (aa, Acxiom) marked confirmed
+```
+
+### due
+
+```
+python3 optout.py due REF YYYY-MM-DD
+```
+
+Sets the date after which `status` reports a `sent` request as overdue. `send` sets it to 45 days after an email goes out, and so does `mark` when a web form request is marked `sent`. Use `due` when a broker states a different reply time:
+
+```console
+$ python3 optout.py due AA-0021 2026-12-16
+AA-0021 (aa, LexisNexis Risk Solutions) due 2026-12-16
 ```
 
 ### Statuses
@@ -177,6 +191,13 @@ python3 optout.py mark AA-0007 confirmed "deleted, confirmed by email"
 python3 optout.py mark BB-0012 denied "says no records found"
 python3 optout.py mark AA-0001 confirmed "web form submitted"
 python3 optout.py mark AA-0022 dead_address "domain no longer exists"
+```
+
+Record a submitted web form that is waiting for a reply, and when to expect it:
+
+```bash
+python3 optout.py mark AA-0021 sent "form submitted, reply by mail in 10 days"
+python3 optout.py due AA-0021 2026-12-16
 ```
 
 ## Handling replies

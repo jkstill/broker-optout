@@ -14,7 +14,7 @@ Sends and tracks data broker removal requests for more than one person. Written 
 
 ## Layout
 
-- `optout.py`: the whole tool. Commands: `send` (dry run unless `--send`), `status`, `mark`.
+- `optout.py`: the whole tool. Commands: `send` (dry run unless `--send`), `status`, `mark`, `due`.
 - `templates/*.txt`: first line is `Subject: ...`. Variables: `$name`, `$state`, `$identifiers`, `$broker_name`, `$date`.
 - `brokers.json`: converted once from `../eraser/data/brokers.yaml` (764 entries, California-derived, dated January 2026). `channel` is `email` or `webform`.
 - `config.toml`: personal data, ignored by git. See `config.example.toml`.
@@ -28,6 +28,7 @@ python3 optout.py send --person aa --broker acxiom --show   # preview one letter
 python3 optout.py send --send --category people-search      # send for real
 python3 optout.py status                            # webform todos, verification, overdue
 python3 optout.py mark AA-0001 confirmed "note"
+python3 optout.py due AA-0001 2026-12-16            # change when a request counts as overdue
 ```
 
 ## Open items
