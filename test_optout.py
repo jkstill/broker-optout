@@ -126,6 +126,20 @@ class SendTest(Base):
         self.send(person=["aa"], broker=["mail-co"])
         self.assertEqual([r["status"] for r in self.rows()], ["failed", "sent"])
 
+    def test_dead_address_blocks_broker_for_everyone(self):
+        self.send(person=["aa"], broker=["mail-co"])
+        optout.cmd_mark(Namespace(ref="AA-0001", status="dead_address", note="bounced"),
+                        BROKERS, self.db, out=io.StringIO())
+        later = date(2028, 1, 1)
+        out = self.send(today=later, broker=["mail-co"])
+        self.assertNotIn("mail-co", out)
+        self.assertEqual(len(self.sent), 1)
+        self.assertEqual(len(self.rows()), 1)
+        optout.cmd_mark(Namespace(ref="AA-0001", status="failed", note="address fixed"),
+                        BROKERS, self.db, out=io.StringIO())
+        self.send(today=later, broker=["mail-co"])
+        self.assertEqual(len(self.sent), 3)
+
     def test_filters_and_limit(self):
         self.send(person=["bb"], category=["marketing"])
         self.assertEqual([(r["person_id"], r["broker_id"]) for r in self.rows()],
@@ -138,7 +152,7 @@ class SendTest(Base):
 class StatusMarkTest(Base):
     def status(self, today, **flags):
         out = io.StringIO()
-        args = Namespace(all=False, overdue=False)
+        args = Namespace(all=False, overdue=False, status=None)
         vars(args).update(flags)
         optout.cmd_status(args, BROKERS, self.db, today=today, out=out)
         return out.getvalue()
@@ -154,6 +168,27 @@ class StatusMarkTest(Base):
         self.assertIn("AA-0001", late)
         self.assertIn("OVERDUE", late)
         self.assertNotIn("form.example", late)
+
+    def test_status_lists_named_statuses_with_notes(self):
+        self.send(person=["aa"])
+        optout.cmd_mark(Namespace(ref="AA-0001", status="failed", note="bad address"),
+                        BROKERS, self.db, out=io.StringIO())
+        optout.cmd_mark(Namespace(ref="AA-0001", status="failed", note="second note"),
+                        BROKERS, self.db, out=io.StringIO())
+        text = self.status(TODAY, status=[["failed"]])
+        self.assertIn("AA-0001", text)
+        self.assertIn("Mail Co", text)
+        self.assertIn("           bad address\n           second note\n", text)
+        self.assertNotIn("AA-0002", text)
+        self.assertIn("1 listed", text)
+        both = self.status(TODAY, status=[["failed"], ["webform_todo"]])
+        self.assertIn("AA-0002", both)
+        self.assertIn("2 listed", both)
+
+    def test_status_option_accepts_commas_and_rejects_unknown(self):
+        self.assertEqual(optout.status_list("failed,confirmed"), ["failed", "confirmed"])
+        with self.assertRaises(optout.argparse.ArgumentTypeError):
+            optout.status_list("failed,bogus")
 
     def test_mark(self):
         self.send(person=["aa"], broker=["mail-co"])

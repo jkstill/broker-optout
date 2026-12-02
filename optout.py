@@ -20,7 +20,8 @@ from string import Template
 
 HERE = Path(__file__).resolve().parent
 RESPONSE_DAYS = 45
-STATUSES = ["sent", "failed", "needs_verification", "webform_todo", "confirmed", "denied"]
+STATUSES = ["sent", "failed", "needs_verification", "webform_todo", "confirmed", "denied",
+            "dead_address"]
 OPEN_STATUSES = ("sent", "needs_verification", "webform_todo")
 
 SCHEMA = """
@@ -144,10 +145,14 @@ def cmd_send(args, cfg, brokers, db, mailer=send_mail, today=None, out=sys.stdou
     template_text = (Path(args.templates) / f"{args.template}.txt").read_text()
 
     people = [p for p in cfg["person"] if not args.person or p["id"] in args.person]
+    # A dead address is a fact about the broker, so it blocks sends for every person.
+    dead = {row[0] for row in db.execute(
+        "SELECT DISTINCT broker_id FROM requests WHERE status = 'dead_address'")}
     selected = [
         b for b in brokers
         if (not args.broker or b["id"] in args.broker)
         and (not args.category or b["category"] in args.category)
+        and b["id"] not in dead
     ]
     if not args.send:
         print("DRY RUN: nothing is sent or recorded. Use --send to send.", file=out)
@@ -198,12 +203,38 @@ def cmd_send(args, cfg, brokers, db, mailer=send_mail, today=None, out=sys.stdou
     return done
 
 
+def status_list(text):
+    """argparse type for --status: one status, or several separated by commas."""
+    names = text.split(",")
+    for name in names:
+        if name not in STATUSES:
+            raise argparse.ArgumentTypeError(
+                f"unknown status '{name}' (choose from {', '.join(STATUSES)})")
+    return names
+
+
 def cmd_status(args, brokers, db, today=None, out=sys.stdout):
     today = today or date.today()
     by_id = {b["id"]: b for b in brokers}
     for status, count in db.execute(
             "SELECT status, COUNT(*) FROM requests GROUP BY status ORDER BY status"):
         print(f"{count:6d}  {status}", file=out)
+
+    if args.status:
+        wanted = [name for group in args.status for name in group]
+        marks = ",".join("?" * len(wanted))
+        rows = db.execute(
+            f"SELECT * FROM requests WHERE status IN ({marks}) ORDER BY id", wanted).fetchall()
+        for row in rows:
+            broker = by_id.get(row["broker_id"], {})
+            detail = broker.get("opt_out_url", "") if row["status"] == "webform_todo" \
+                else f"sent {row['sent_at']}"
+            print(f"{row['ref']:10s} {row['status']:18s} {row['person_id']}"
+                  f"  {broker.get('name', row['broker_id'])}  {detail}", file=out)
+            for line in (row["notes"] or "").splitlines():
+                print(f"           {line}", file=out)
+        print(f"{len(rows)} listed", file=out)
+        return
 
     marks = ",".join("?" * len(OPEN_STATUSES))
     rows = db.execute(
@@ -265,6 +296,9 @@ def main(argv=None):
     status = sub.add_parser("status", help="show items needing attention")
     status.add_argument("--all", action="store_true", help="include requests not yet due")
     status.add_argument("--overdue", action="store_true", help="only overdue requests")
+    status.add_argument("--status", action="append", type=status_list, metavar="STATUS",
+                        help="list requests in this status, with notes (repeatable, or"
+                             " comma-separated): " + ", ".join(STATUSES))
 
     mark = sub.add_parser("mark", help="record the outcome of a request")
     mark.add_argument("ref")

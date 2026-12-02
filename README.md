@@ -85,8 +85,11 @@ python3 optout.py [--config FILE] [--brokers FILE] [--db FILE] [--templates DIR]
 |---|---|
 | `--all` | Also list requests that are not yet due. |
 | `--overdue` | List only overdue requests. |
+| `--status STATUS` | List requests in this status, with their notes. Repeatable, or give several separated by commas. |
 
 A request is overdue when it is still `sent` after 45 days.
+
+Without `--status`, only open requests are listed. `--status` accepts any of the statuses listed under `mark` below.
 
 ### mark
 
@@ -94,7 +97,12 @@ A request is overdue when it is still `sent` after 45 days.
 python3 optout.py mark REF STATUS [NOTE]
 ```
 
-`STATUS` is one of `sent`, `failed`, `needs_verification`, `webform_todo`, `confirmed`, `denied`. A note is appended to any earlier notes on that request.
+`STATUS` is one of `sent`, `failed`, `needs_verification`, `webform_todo`, `confirmed`, `denied`, `dead_address`. A note is appended to any earlier notes on that request.
+
+Two statuses change what `send` does later:
+
+- `failed` means try again: the next run sends to that broker again for that person.
+- `dead_address` means the broker's address does not work. While any request to a broker is marked `dead_address`, `send` skips that broker for every person, with no time limit. To send again, correct the address in `brokers.json` and mark that request `failed`.
 
 ## Examples
 
@@ -133,6 +141,20 @@ python3 optout.py status --all       # everything still open
 python3 optout.py status --overdue   # only overdue
 ```
 
+List requests by status, with their notes:
+
+```console
+$ python3 optout.py status --status failed,confirmed
+     1  confirmed
+     1  failed
+     2  sent
+AA-0001    confirmed          aa  Spokeo  sent 2026-11-30
+           web form submitted, confirmed by email
+AA-0004    failed             aa  PublicRecords360  sent 2026-12-01
+           wrong address, broker gave a new one
+2 listed
+```
+
 Record what a broker said:
 
 ```bash
@@ -140,11 +162,12 @@ python3 optout.py mark AA-0007 needs_verification "wants a reply from the listed
 python3 optout.py mark AA-0007 confirmed "deleted, confirmed by email"
 python3 optout.py mark BB-0012 denied "says no records found"
 python3 optout.py mark AA-0001 confirmed "web form submitted"
+python3 optout.py mark AA-0022 dead_address "domain no longer exists"
 ```
 
 ## Throttling and daily runs
 
-The broker list has 764 entries, 742 of which are emailed. That is 742 emails per person. Gmail allows about 500 messages in a rolling 24 hours, and a new account that sends hundreds of similar messages can be suspended well below that figure.
+The broker list has about 760 entries, about 740 of which are emailed. That is about 740 emails per person. Gmail allows about 500 messages in a rolling 24 hours, and a new account that sends hundreds of similar messages can be suspended well below that figure.
 
 Use `--limit` and `--delay`, and run the same command every day:
 
@@ -187,7 +210,7 @@ To add one, copy a file to `templates/yourstate.txt`, edit it, and pass `--templ
 
 ## Broker list
 
-`brokers.json` has 764 entries: 733 `marketing`, 25 `people-search` and 6 `background-check`. It was converted from `data/brokers.yaml` in [Eraser](https://github.com/digisamroc/eraser) (MIT license). That list is derived from the California data broker registry and dates from January 2026.
+`brokers.json` has about 760 entries. Nearly all are in the `marketing` category, and the rest are `people-search` or `background-check`. It was converted from `data/brokers.yaml` in [Eraser](https://github.com/digisamroc/eraser) (MIT license). That list is derived from the California data broker registry and dates from January 2026.
 
 Each entry has a `channel` of `email` or `webform`. The 22 `webform` entries were assigned by rule (a people-search or background-check broker that has an opt-out URL) and were not checked one by one.
 
