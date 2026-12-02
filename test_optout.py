@@ -202,6 +202,17 @@ class StatusMarkTest(Base):
         self.assertEqual(optout.cmd_mark(
             Namespace(ref="ZZ-9999", status="denied", note=None), BROKERS, self.db), 1)
 
+    def test_mark_webform_sent_sets_due_date(self):
+        self.send(person=["aa"], broker=["form-co"])
+        optout.cmd_mark(Namespace(ref="AA-0001", status="sent", note="form submitted"),
+                        BROKERS, self.db, today=TODAY, out=io.StringIO())
+        self.assertEqual(self.rows()[0]["due_at"], "2027-01-15")
+        out = io.StringIO()
+        optout.cmd_status(Namespace(all=True, overdue=False, status=None), BROKERS, self.db,
+                          today=TODAY, out=out)
+        self.assertIn("AA-0001", out.getvalue())
+        self.assertIn("due 2027-01-15", out.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -258,14 +258,18 @@ def cmd_status(args, brokers, db, today=None, out=sys.stdout):
     print(f"{len(rows)} open, {overdue} overdue", file=out)
 
 
-def cmd_mark(args, brokers, db, out=sys.stdout):
+def cmd_mark(args, brokers, db, today=None, out=sys.stdout):
     row = db.execute("SELECT * FROM requests WHERE ref = ?", (args.ref,)).fetchone()
     if row is None:
         print(f"No request with ref {args.ref}", file=sys.stderr)
         return 1
     notes = "\n".join(filter(None, [row["notes"], args.note]))
-    db.execute("UPDATE requests SET status = ?, notes = ? WHERE id = ?",
-               (args.status, notes or None, row["id"]))
+    due_at = row["due_at"]
+    if args.status == "sent" and due_at is None:
+        # A webform request has no due date until the form is submitted.
+        due_at = ((today or date.today()) + timedelta(days=RESPONSE_DAYS)).isoformat()
+    db.execute("UPDATE requests SET status = ?, notes = ?, due_at = ? WHERE id = ?",
+               (args.status, notes or None, due_at, row["id"]))
     db.commit()
     name = next((b["name"] for b in brokers if b["id"] == row["broker_id"]), row["broker_id"])
     print(f"{args.ref} ({row['person_id']}, {name}) marked {args.status}", file=out)
