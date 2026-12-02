@@ -296,6 +296,24 @@
   "channel": "email"
  },
  {
+  "id": "checkr",
+  "name": "Checkr",
+  "email": "privacy@checkr.com",
+  "website": "https://checkr.com",
+  "region": "us",
+  "category": "background-check",
+  "channel": "email"
+ },
+ {
+  "id": "goodhire",
+  "name": "GoodHire",
+  "email": "privacy@goodhire.com",
+  "website": "https://www.goodhire.com",
+  "region": "us",
+  "category": "background-check",
+  "channel": "email"
+ },
+ {
   "id": "sterling",
   "name": "Sterling",
   "email": "privacy@sterlingcheck.com",
