@@ -1167,9 +1167,9 @@
  {
   "id": "biscred",
   "name": "Biscred",
-  "email": "rob@biscred.com",
+  "email": "privacy@biscred.com",
   "website": "https://www.biscred.com/",
-  "opt_out_url": "https://www.biscred.com/do-not-sell-my-information",
+  "opt_out_url": "https://www.biscred.com/privacy-request",
   "region": "us",
   "category": "marketing",
   "channel": "email"
