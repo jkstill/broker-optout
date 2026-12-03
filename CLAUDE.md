@@ -16,7 +16,7 @@ Sends and tracks data broker removal requests for more than one person. Written 
 
 - `optout.py`: the whole tool. Commands: `send` (dry run unless `--send`), `status`, `mark`, `due`.
 - `templates/*.txt`: first line is `Subject: ...`. Variables: `$name`, `$state`, `$identifiers`, `$broker_name`, `$date`.
-- `brokers.json`: converted once from `../eraser/data/brokers.yaml` (764 entries, California-derived, dated January 2026). `channel` is `email` or `webform`.
+- `brokers.json`: converted once from `../eraser/data/brokers.yaml` (764 entries, California-derived, dated January 2026). `channel` is `email` or `webform`. Optional `"no_send": true` keeps an entry but makes `send` skip it (set on the credit bureaus).
 - `config.toml`: personal data, ignored by git. See `config.example.toml`.
 - `history.db`: sqlite, ignored by git. One row per person per broker per request.
 

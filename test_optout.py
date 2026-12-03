@@ -140,6 +140,20 @@ class SendTest(Base):
         self.send(today=later, broker=["mail-co"])
         self.assertEqual(len(self.sent), 3)
 
+    def test_no_send_broker_is_never_sent(self):
+        brokers = BROKERS + [{"id": "bureau", "name": "Bureau", "email": "p@bureau.example",
+                              "category": "marketing", "channel": "email", "no_send": True}]
+        out = io.StringIO()
+        optout.cmd_send(send_args(), CFG, brokers, self.db, mailer=self.mailer,
+                        today=TODAY, out=out)
+        self.assertNotIn("bureau", out.getvalue())
+        self.assertNotIn("bureau", [r["broker_id"] for r in self.rows()])
+        out = io.StringIO()
+        optout.cmd_send(send_args(broker=["bureau"]), CFG, brokers, self.db,
+                        mailer=self.mailer, today=TODAY, out=out)
+        self.assertEqual(out.getvalue(), "NO_SEND bureau: no_send is set in brokers.json\n")
+        self.assertEqual(len(self.sent), 2)
+
     def test_filters_and_limit(self):
         self.send(person=["bb"], category=["marketing"])
         self.assertEqual([(r["person_id"], r["broker_id"]) for r in self.rows()],
@@ -201,6 +215,19 @@ class StatusMarkTest(Base):
         self.assertEqual((row["status"], row["notes"]), ("confirmed", "done"))
         self.assertEqual(optout.cmd_mark(
             Namespace(ref="ZZ-9999", status="denied", note=None), BROKERS, self.db), 1)
+
+    def test_ignored_request_is_closed(self):
+        self.send(person=["aa"], broker=["mail-co"])
+        optout.cmd_mark(Namespace(ref="AA-0001", status="ignored", note="credit bureau"),
+                        BROKERS, self.db, out=io.StringIO())
+        out = io.StringIO()
+        optout.cmd_status(Namespace(all=True, overdue=False, status=None), BROKERS, self.db,
+                          today=date(2028, 1, 1), out=out)
+        self.assertIn("0 open, 0 overdue", out.getvalue())
+        out = io.StringIO()
+        optout.cmd_status(Namespace(status=[optout.status_list("ignored")]), BROKERS, self.db,
+                          out=out)
+        self.assertIn("AA-0001", out.getvalue())
 
     def test_mark_webform_sent_sets_due_date(self):
         self.send(person=["aa"], broker=["form-co"])

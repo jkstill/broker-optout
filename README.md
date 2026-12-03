@@ -129,6 +129,7 @@ AA-0021 (aa, LexisNexis Risk Solutions) due 2026-12-16
 | `denied` | The broker declined, or found no records. | Same as `sent`. |
 | `failed` | The request did not get through. Set by `send` when msmtp reports an error, or by you. | Sent again on the next run, under a new reference. |
 | `dead_address` | The broker's address does not work at all. | Broker skipped for every person, with no time limit. |
+| `ignored` | You decided not to pursue this request. It is no longer listed as open or overdue. | Same as `sent`. To stop later sends for good, set `no_send` on the broker. |
 
 `dead_address` is the only status that applies to the whole broker instead of one person's request. One mark is enough, and it holds until you change that request to another status.
 
@@ -285,6 +286,8 @@ To add one, copy a file to `templates/yourstate.txt`, edit it, and pass `--templ
 `brokers.json` has about 760 entries. Nearly all are in the `marketing` category, and the rest are `people-search` or `background-check`. It was converted from `data/brokers.yaml` in [Eraser](https://github.com/digisamroc/eraser) (MIT license). That list is derived from the California data broker registry and dates from January 2026.
 
 Each entry has a `channel` of `email` or `webform`. The 22 `webform` entries were assigned by rule (a people-search or background-check broker that has an opt-out URL) and were not checked one by one.
+
+An entry may also have `"no_send": true`. `send` never sends to such a broker, even when it is named with `--broker`, and prints a `NO_SEND` line in that case. The entry stays in the list for reference. It is set on the credit bureau entries (`experian-marketing`, `equifax-marketing`, `transunion-marketing` and `experian-data`) and on three subsidiaries that use the bureaus' opt-out forms (`hd-information`, `neustar` and `tapad`). Remove the field to send to that broker again.
 
 ## Files
 

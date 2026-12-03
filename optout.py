@@ -21,7 +21,7 @@ from string import Template
 HERE = Path(__file__).resolve().parent
 RESPONSE_DAYS = 45
 STATUSES = ["sent", "failed", "needs_verification", "webform_todo", "confirmed", "denied",
-            "dead_address"]
+            "dead_address", "ignored"]
 OPEN_STATUSES = ("sent", "needs_verification", "webform_todo")
 
 SCHEMA = """
@@ -153,7 +153,11 @@ def cmd_send(args, cfg, brokers, db, mailer=send_mail, today=None, out=sys.stdou
         if (not args.broker or b["id"] in args.broker)
         and (not args.category or b["category"] in args.category)
         and b["id"] not in dead
+        and not b.get("no_send")
     ]
+    for b in brokers:
+        if b.get("no_send") and args.broker and b["id"] in args.broker:
+            print(f"NO_SEND {b['id']}: no_send is set in brokers.json", file=out)
     if not args.send:
         print("DRY RUN: nothing is sent or recorded. Use --send to send.", file=out)
 

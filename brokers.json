@@ -215,7 +215,8 @@
   "opt_out_url": "https://consumerprivacy.experian.com/",
   "region": "global",
   "category": "marketing",
-  "channel": "webform"
+  "channel": "webform",
+  "no_send": true
  },
  {
   "id": "equifax-marketing",
@@ -225,7 +226,8 @@
   "opt_out_url": "https://myprivacy.equifax.com/opt-in-opt-out/personal-info",
   "region": "global",
   "category": "marketing",
-  "channel": "webform"
+  "channel": "webform",
+  "no_send": true
  },
  {
   "id": "transunion-marketing",
@@ -234,7 +236,8 @@
   "website": "https://www.transunion.com/consumer-privacy",
   "region": "global",
   "category": "marketing",
-  "channel": "webform"
+  "channel": "webform",
+  "no_send": true
  },
  {
   "id": "lexisnexis",
@@ -283,7 +286,8 @@
   "opt_out_url": "https://consumerprivacy.experian.com/",
   "region": "global",
   "category": "marketing",
-  "channel": "webform"
+  "channel": "webform",
+  "no_send": true
  },
  {
   "id": "lotame",
@@ -2539,7 +2543,8 @@
   "opt_out_url": "https://www.clarityservices.com/support/opt-out-2/",
   "region": "us",
   "category": "marketing",
-  "channel": "webform"
+  "channel": "webform",
+  "no_send": true
  },
  {
   "id": "explorium",
@@ -3084,7 +3089,8 @@
   "opt_out_url": "https://myprivacy.equifax.com/opt-in-opt-out/personal-info",
   "region": "us",
   "category": "marketing",
-  "channel": "webform"
+  "channel": "webform",
+  "no_send": true
  },
  {
   "id": "healthcare",
@@ -6767,7 +6773,8 @@
   "opt_out_url": "https://www.transunion.com/consumer-privacy",
   "region": "us",
   "category": "marketing",
-  "channel": "webform"
+  "channel": "webform",
+  "no_send": true
  },
  {
   "id": "trestle-solutions",
