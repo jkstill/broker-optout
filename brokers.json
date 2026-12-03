@@ -6764,7 +6764,7 @@
   "name": "Neustar, Inc.",
   "email": "usprivacy@transunion.com",
   "website": "https://www.neustar.com/",
-  "opt_out_url": "https://www.transunion.com/consumer-privacy"
+  "opt_out_url": "https://www.transunion.com/consumer-privacy",
   "region": "us",
   "category": "marketing",
   "channel": "webform"
