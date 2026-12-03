@@ -212,29 +212,29 @@
   "name": "Experian Marketing Services",
   "email": "privacy@experian.com",
   "website": "https://www.experian.com",
-  "opt_out_url": "https://www.experian.com/privacy/opting_out",
+  "opt_out_url": "https://consumerprivacy.experian.com/",
   "region": "global",
   "category": "marketing",
-  "channel": "email"
+  "channel": "webform"
  },
  {
   "id": "equifax-marketing",
   "name": "Equifax Marketing Services",
   "email": "privacy@equifax.com",
   "website": "https://www.equifax.com",
-  "opt_out_url": "https://www.equifax.com/personal/education/identity/opt-out-prescreen/",
+  "opt_out_url": "https://myprivacy.equifax.com/opt-in-opt-out/personal-info",
   "region": "global",
   "category": "marketing",
-  "channel": "email"
+  "channel": "webform"
  },
  {
   "id": "transunion-marketing",
   "name": "TransUnion Marketing",
   "email": "privacy@transunion.com",
-  "website": "https://www.transunion.com",
+  "website": "https://www.transunion.com/consumer-privacy",
   "region": "global",
   "category": "marketing",
-  "channel": "email"
+  "channel": "webform"
  },
  {
   "id": "lexisnexis",
@@ -280,10 +280,10 @@
   "name": "Tapad (Experian)",
   "email": "privacy@tapad.com",
   "website": "https://www.tapad.com",
-  "opt_out_url": "https://www.tapad.com/privacy-policy",
+  "opt_out_url": "https://consumerprivacy.experian.com/",
   "region": "global",
   "category": "marketing",
-  "channel": "email"
+  "channel": "webform"
  },
  {
   "id": "lotame",
@@ -2539,7 +2539,7 @@
   "opt_out_url": "https://www.clarityservices.com/support/opt-out-2/",
   "region": "us",
   "category": "marketing",
-  "channel": "email"
+  "channel": "webform"
  },
  {
   "id": "explorium",
@@ -3084,7 +3084,7 @@
   "opt_out_url": "https://myprivacy.equifax.com/opt-in-opt-out/personal-info",
   "region": "us",
   "category": "marketing",
-  "channel": "email"
+  "channel": "webform"
  },
  {
   "id": "healthcare",
@@ -6764,10 +6764,10 @@
   "name": "Neustar, Inc.",
   "email": "usprivacy@transunion.com",
   "website": "https://www.neustar.com/",
-  "opt_out_url": "https://www.optoutprescreen.com/",
+  "opt_out_url": "https://www.transunion.com/consumer-privacy"
   "region": "us",
   "category": "marketing",
-  "channel": "email"
+  "channel": "webform"
  },
  {
   "id": "trestle-solutions",
