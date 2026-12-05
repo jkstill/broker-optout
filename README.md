@@ -84,7 +84,7 @@ python3 optout.py [--config FILE] [--brokers FILE] [--db FILE] [--templates DIR]
 
 | Option | Meaning |
 |---|---|
-| `--all` | Also list requests that are not yet due. |
+| `--all` | List every request, including those not yet due and those already closed (`confirmed`, `denied`, `failed` and so on). |
 | `--overdue` | List only overdue requests. |
 | `--status STATUS` | List requests in this status, with their notes. Repeatable, or give several separated by commas. |
 
@@ -166,7 +166,7 @@ See what needs attention:
 
 ```bash
 python3 optout.py status             # web forms, verification requests, overdue
-python3 optout.py status --all       # everything still open
+python3 optout.py status --all       # every request, open or closed
 python3 optout.py status --overdue   # only overdue
 ```
 

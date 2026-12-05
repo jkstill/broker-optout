@@ -183,6 +183,15 @@ class StatusMarkTest(Base):
         self.assertIn("OVERDUE", late)
         self.assertNotIn("form.example", late)
 
+    def test_status_all_includes_closed_requests(self):
+        self.send(person=["aa"])
+        optout.cmd_mark(Namespace(ref="AA-0001", status="confirmed", note=None),
+                        BROKERS, self.db, out=io.StringIO())
+        self.assertNotIn("AA-0001", self.status(TODAY))
+        text = self.status(TODAY, all=True)
+        self.assertRegex(text, r"AA-0001\s+confirmed")
+        self.assertIn("1 open, 0 overdue", text)
+
     def test_status_lists_named_statuses_with_notes(self):
         self.send(person=["aa"])
         optout.cmd_mark(Namespace(ref="AA-0001", status="failed", note="bad address"),

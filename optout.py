@@ -241,12 +241,15 @@ def cmd_status(args, brokers, db, today=None, out=sys.stdout):
         return
 
     marks = ",".join("?" * len(OPEN_STATUSES))
+    where = "" if args.all else f"WHERE status IN ({marks})"
     rows = db.execute(
-        f"SELECT * FROM requests WHERE status IN ({marks}) ORDER BY due_at IS NULL, due_at, id",
-        OPEN_STATUSES,
+        f"SELECT * FROM requests {where} ORDER BY due_at IS NULL, due_at, id",
+        () if args.all else OPEN_STATUSES,
     ).fetchall()
     overdue = 0
+    open_count = 0
     for row in rows:
+        open_count += row["status"] in OPEN_STATUSES
         is_overdue = row["status"] == "sent" and row["due_at"] < today.isoformat()
         overdue += is_overdue
         if args.overdue and not is_overdue:
@@ -254,12 +257,16 @@ def cmd_status(args, brokers, db, today=None, out=sys.stdout):
         if not args.overdue and not args.all and row["status"] == "sent" and not is_overdue:
             continue
         broker = by_id.get(row["broker_id"], {})
-        detail = broker.get("opt_out_url", "") if row["status"] == "webform_todo" \
-            else f"due {row['due_at']}"
+        if row["status"] == "webform_todo":
+            detail = broker.get("opt_out_url", "")
+        elif row["status"] in OPEN_STATUSES:
+            detail = f"due {row['due_at']}"
+        else:
+            detail = f"sent {row['sent_at']}"
         flag = " OVERDUE" if is_overdue else ""
         print(f"{row['ref']:10s} {row['status']:18s} {broker.get('name', row['broker_id'])}"
               f"  {detail}{flag}", file=out)
-    print(f"{len(rows)} open, {overdue} overdue", file=out)
+    print(f"{open_count} open, {overdue} overdue", file=out)
 
 
 def cmd_mark(args, brokers, db, today=None, out=sys.stdout):
@@ -315,7 +322,7 @@ def main(argv=None):
                       help="seconds between emails (default 2)")
 
     status = sub.add_parser("status", help="show items needing attention")
-    status.add_argument("--all", action="store_true", help="include requests not yet due")
+    status.add_argument("--all", action="store_true", help="list every request, whatever its status")
     status.add_argument("--overdue", action="store_true", help="only overdue requests")
     status.add_argument("--status", action="append", type=status_list, metavar="STATUS",
                         help="list requests in this status, with notes (repeatable, or"
